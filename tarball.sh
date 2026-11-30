@@ -37,6 +37,13 @@ tar -cf beam_job_utils.tar \
   run_np04data_processor_run31036.fcl \
   run_np04data_processor_run31107.fcl \
   run_np04data_processor_run32176.fcl \
-  run_np04data_processor_run32177.fcl
+  run_np04data_processor_run32177.fcl \
+  pdhd_bsm_mc_w133.yaml \
+  pdhd_w133_mc_base_meta.json \
+  pdhd_bsm_mc_gen_w133.fcl \
+  pdhd_bsm_mc_g4.fcl \
+  pdhd_bsm_mc_detsim.fcl \
+  pdhd_bsm_mc_trig.fcl \
+  pdhd_bsm_mc_reco.fcl
 
 util_tar=`justin-cvmfs-upload beam_job_utils.tar`

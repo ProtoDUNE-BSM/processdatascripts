@@ -1,0 +1,13 @@
+{
+  "metadata": {
+    "core.group": "dune",
+    "core.run_type": "hd-protodune",
+    "dune.campaign": "pdhd_mc_bsm_beamnu_w133_2026a",
+    "core.data_tier": "full-reconstructed",
+    "core.application.family": "art",
+    "dune.wobconf": "133",
+    "core.data_stream": "out1",
+    "core.file_type": "mc",
+    "core.file_format": "artroot"
+  }
+}

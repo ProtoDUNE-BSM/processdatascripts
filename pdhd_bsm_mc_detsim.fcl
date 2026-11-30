@@ -1,0 +1,21 @@
+# Beam-neutrino MC, stage detsim: Wire-Cell TPC simulation + optical digitisation.
+# From pdhdbsmsimulation 4a4aa61 (example/standard_detsim_protodunehd_stage1_edit.fcl), with the 7.8 mV/fC gain
+# set through elecGain: dunesw v10_21_01d00's pdhd params.jsonnet reads it as an extVar. The old
+# services.SignalShapingServiceDUNE.ASICGainInMVPerFC line is dropped: that service is not configured in this
+# release, and the repo's wire-cell-cfg override must not be used with it.
+#include "standard_detsim_protodunehd.fcl"
+process_name: DetsimStage1
+
+services:
+{
+  TFileService: { fileName: "detsim_single_protodunehd_hist.root" }
+  TimeTracker:       @local::dune_time_tracker
+  MemoryTracker:     @local::dune_memory_tracker
+  RandomNumberGenerator: {} #ART native random number generator
+  FileCatalogMetadata:  @local::art_file_catalog_mc
+  @table::protodunehd_refactored_simulation_services
+}
+
+physics.simulate: [rns, tpcrawdecoder, opdigi ]
+outputs.out1.fileName: "%ifb_detsim_stage1.root"
+physics.producers.tpcrawdecoder.wcls_main.structs.elecGain: 7.8 # mV/fC, as in the data reco

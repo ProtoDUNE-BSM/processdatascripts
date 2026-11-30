@@ -137,12 +137,28 @@ else
   subrun=`echo $jobid | cut -f2 -d'_'`
 fi
 
-# Get correct sps spill data file for this run
-#SPSDATA=$(find . -name "$UTIL_TAR/*${run}*.csv" | head -n 1)
-SPSDATA=$(find "$UTIL_TAR" -type f -name "*${run}*.csv" | head -n 1)
-echo "Found sps data for run ${run}: ${SPSDATA}"
-# Copy the spsp spill data to job directory (one day can add it to the path)
-cp $SPSDATA ./
+if [ -n "$MCJob" ]; then
+  # Generator jobs need an explicit event count: -1 would fall back to the fcl's maxEvents
+  if [ -z "$NEVENTS" ] || [ "$NEVENTS" -le 0 ]; then
+    echo "MCJob needs NEVENTS > 0"
+    exit 1
+  fi
+  # The yaml's gen stage runs mc_gen_job.fcl: MC_GEN_FCL with this job's run/subrun, so that the art
+  # event IDs match the metadata and are unique across the sample
+  if [ -n "$MC_GEN_FCL" ]; then
+    printf '#include "%s"\nsource.firstRun: %s\nsource.firstSubRun: %s\n' \
+      "${MC_GEN_FCL}" "${run}" "${subrun}" > mc_gen_job.fcl
+    export FHICL_FILE_PATH=${PWD}:${FHICL_FILE_PATH}
+    echo "mc_gen_job.fcl:"
+    cat mc_gen_job.fcl
+  fi
+else
+  # Get correct sps spill data file for this run
+  SPSDATA=$(find "$UTIL_TAR" -type f -name "*${run}*.csv" | head -n 1)
+  echo "Found sps data for run ${run}: ${SPSDATA}"
+  # Copy the spsp spill data to job directory (one day can add it to the path)
+  cp $SPSDATA ./
+fi
 
 nevents=${NEVENTS:--1} #Set from env override or -1 
 NSKIP=${NSKIP:-0} 

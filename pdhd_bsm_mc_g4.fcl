@@ -1,0 +1,9 @@
+# Beam-neutrino MC, stage g4: single G4 stage with the PVS fast optical simulation.
+# From pdhdbsmsimulation 4a4aa61 (example/standard_g4_protodunehd_edit.fcl), unchanged.
+#include "standard_g4_protodunehd.fcl"
+
+process_name: G4Stage
+
+physics.producers.PDFastSim: @local::protodune_pdfastsim_pvs
+
+physics.simulate:      [  rns, largeant, IonAndScint, IonAndScintExternal, PDFastSim ]
