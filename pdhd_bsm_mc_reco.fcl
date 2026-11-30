@@ -45,7 +45,7 @@ services:
   ChannelStatusService: @local::dunefd_channel_status
   WireReadout:          @local::dune_wire_readout
   GeometryConfigurationWriter:  {}
-  Geometry:                     @local::protodunehdv6_geo
+  Geometry:                     @local::protodunehdv8_geo
   DetectorClocksService:        @local::protodunehd_detectorclocks
   DetectorPropertiesService:    @local::protodunehd_detproperties
   LArPropertiesService:         @local::dunefd_properties
@@ -58,8 +58,11 @@ services:
   IFDH: {}
 }
 
-services.AuxDetGeometry.GDML: "protodunehd_v6_refactored.gdml"
-services.AuxDetGeometry.Name: "protodunehdv6"
+# v8, as in the simulation services of this release (art rejects a reco geometry different from the one the
+# file was simulated with). v8 vs the v6 of the repo and of the data reco: ARAPUCA positions, cryostat foam
+# and APA frame materials, no Bi source/Ti foils; TPC wires identical.
+services.AuxDetGeometry.GDML: "protodunehd_v8_refactored.gdml"
+services.AuxDetGeometry.Name: "protodunehdv8"
 
 services.BackTrackerService.BackTracker.G4ModuleLabel: "largeant"
 services.BackTrackerService.BackTracker.SimChannelModuleLabel: "tpcrawdecoder:simpleSC"

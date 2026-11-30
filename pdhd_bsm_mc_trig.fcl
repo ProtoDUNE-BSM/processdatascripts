@@ -1,5 +1,14 @@
 # Beam-neutrino MC, stage trig: trigger emulation TP -> TA -> TC (dunetrigger) on the detsim RawDigits.
-# From pdhdbsmsimulation 4a4aa61 (example/run_tpalg_taalg_tcalg.fcl), unchanged.
+# From pdhdbsmsimulation 4a4aa61 (example/run_tpalg_taalg_tcalg.fcl), ported to the dunetrigger interface of
+# dunesw v10_21_01d00, where the TA/TC makers take a triggeralgs plugin ("algorithm" + "algconfig") instead
+# of the old taalg/tcalg tools:
+#  - TP: unchanged (simple threshold, induction planes off, collection 60 ADC)
+#  - TA: ADCSimpleWindow plugin with the repo's window_length 20000 and adc_threshold 12000000
+#  - TC: the repo's TCAlgTPCExample (multiplicity 1: one TC per TA) has no plugin; the release's loose
+#    ADCSimpleWindow TC config ("all TAs will pass through") stands in for it.
+# The old and new algorithms are not guaranteed to count time and ADC the same way: validate before using
+# the TCs for physics.
+#include "triggersim_makers.fcl"
 #include "services_refactored_pdune.fcl"
 #include "protodune_tools_dune.fcl"
 #include "tools_dune.fcl"
@@ -42,32 +51,8 @@ physics:
          verbosity: 1
      }
 
-     tamakerTPC:
-     {
-         module_type: TriggerActivityMakerTPC
-         tp_tag: "tpmakerTPC"
-         taalg: {
-            tool_type: TAAlgTPCADCSimpleWindow
-            adc_threshold: 12000000
-            window_length: 20000
-            verbosity: 0
-         }
-         nmodules: 4
-         mergecollwires: true
-         verbosity: 0
-     }
-
-     tcmakerTPC:
-     {
-         module_type: TriggerCandidateMakerTPC
-         ta_tag: "tamakerTPC"
-         tcalg: {
-             tool_type: TCAlgTPCExample
-             multiplicity: 1
-             verbosity: 0
-         }
-         verbosity: 0
-     }
+     tamakerTPC: @local::tamakerTPC_ADCSimpleWindow
+     tcmakerTPC: @local::tcmakerTPC_ADCSimpleWindow
  }
 
  stream1:  [ out1 ]
@@ -86,3 +71,10 @@ outputs:
    saveMemoryObjectThreshold: 0
  }
 }
+
+physics.producers.tamakerTPC.algconfig_plane0: { window_length: 20000 adc_threshold: 12000000 }
+physics.producers.tamakerTPC.algconfig_plane1: { window_length: 20000 adc_threshold: 12000000 }
+physics.producers.tamakerTPC.algconfig_plane2: { window_length: 20000 adc_threshold: 12000000 }
+physics.producers.tamakerTPC.algconfig_plane3: { window_length: 20000 adc_threshold: 12000000 }
+physics.producers.tamakerTPC.verbosity: 0
+physics.producers.tcmakerTPC.verbosity: 0
