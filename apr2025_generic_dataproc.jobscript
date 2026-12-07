@@ -202,3 +202,48 @@ fi
 
 echo "$pfn" > justin-processed-pfns.txt
 
+# Optional analyzer on the local reco output: set ANA_TAR to an uploaded tarball holding
+# protodunedm_analysis/localProducts_*/setup-grid (an mrb area built on its own dunesw, ANA_DUNESW_VERSION).
+# It runs in a clean environment, because that dunesw cannot be set up on top of the reco one.
+# The reco output is already recorded as processed, so an analyzer failure does not fail the job.
+if [ -n "$ANA_TAR" ]; then
+  if [ -n "$MCJob" ]; then
+    ANA_FCL=${ANA_FCL:-FindNeutrinos_mc.fcl}
+  else
+    ANA_FCL=${ANA_FCL:-FindNeutrinos_data.fcl}
+  fi
+  reco_out=`ls *_reco.root 2>/dev/null | head -n 1`
+  ANA_LOCALPROD=`ls -d ${ANA_TAR}/protodunedm_analysis/localProducts_* 2>/dev/null | head -n 1`
+  if [ -z "$reco_out" ]; then
+    echo "Analyzer: no *_reco.root in the job directory, skipped"
+  elif [ ! -f "${ANA_LOCALPROD}/setup-grid" ]; then
+    echo "Analyzer: no protodunedm_analysis/localProducts_*/setup-grid in $ANA_TAR, skipped"
+  else
+    ana_out=`echo $reco_out | sed 's/\.root$/_anaOut.root/'`
+    ana_log=`echo $reco_out | sed 's/\.root$/_ana.log/'`
+    echo "Analyzer: lar -c $ANA_FCL on $reco_out -> $ana_out"
+    env -i HOME="$HOME" USER="$USER" TMPDIR="${TMPDIR:-/tmp}" PATH=/usr/bin:/bin \
+      INPUT_TAR_DIR_LOCAL="$ANA_TAR" ANA_LOCALPROD="$ANA_LOCALPROD" ANA_FCL="$ANA_FCL" \
+      ANA_DUNESW_VERSION="${ANA_DUNESW_VERSION:-v10_08_00d00}" ANA_TIMEOUT="${ANA_TIMEOUT:-3600}" \
+      reco_out="$reco_out" ana_out="$ana_out" \
+      bash --noprofile --norc -c '
+        source /cvmfs/dune.opensciencegrid.org/products/dune/setup_dune.sh
+        setup dunesw ${ANA_DUNESW_VERSION} -q e26:prof
+        source ${ANA_LOCALPROD}/setup-grid
+        mrbslp
+        export FHICL_FILE_PATH=${INPUT_TAR_DIR_LOCAL}:${FHICL_FILE_PATH}
+        type lar || exit 1
+        timeout -k 60 ${ANA_TIMEOUT} lar -c ${ANA_FCL} -T ${ana_out} -s ${reco_out}
+      ' > ${ana_log} 2>&1
+    anaExit=$?
+    echo '=== Start last 100 lines of analyzer log file ==='
+    tail -100 ${ana_log}
+    echo '=== End last 100 lines of analyzer log file ==='
+    echo "Analyzer exit code $anaExit"
+    if [ $anaExit -ne 0 ]; then
+      # Do not upload a partial analyzer output
+      rm -f ${ana_out}
+    fi
+  fi
+fi
+
