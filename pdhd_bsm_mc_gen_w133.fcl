@@ -1,7 +1,7 @@
 # Beam-neutrino MC, stage gen: GENIE (SPS gsimple flux, w133, all flavours and hadron decays) + CORSIKA cosmics
 # + radiologicals. From pdhdbsmsimulation 4a4aa61 (example/prod_beamneutrino_cosmic_protodunehd.fcl with
 # pdhdbsmsimulation/genie_protodunehd.fcl inlined, since that product is not in dunesw).
-# The jobscript runs it through a generated wrapper that sets source.firstRun/firstSubRun per job.
+# The jobscript runs it through a generated wrapper that sets source.firstRun/firstSubRun and the seeds per job.
 #include "services_refactored_pdune.fcl"
 #include "singles_dune.fcl"
 #include "corsika_protodune.fcl"

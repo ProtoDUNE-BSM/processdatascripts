@@ -41,6 +41,9 @@ tar -cf beam_job_utils.tar \
   pdhd_bsm_mc_w133.yaml \
   pdhd_w133_mc_base_meta.json \
   pdhd_bsm_mc_gen_w133.fcl \
+  pdhd_bsm_mc_wnp04.yaml \
+  pdhd_wnp04_mc_base_meta.json \
+  pdhd_bsm_mc_gen_wnp04.fcl \
   pdhd_bsm_mc_g4.fcl \
   pdhd_bsm_mc_detsim.fcl \
   pdhd_bsm_mc_trig.fcl \

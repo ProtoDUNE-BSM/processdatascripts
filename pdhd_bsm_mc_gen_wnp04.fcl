@@ -1,0 +1,75 @@
+# Beam-neutrino MC, stage gen: GENIE (SPS gsimple flux, wnp04, all flavours and hadron decays) + CORSIKA cosmics
+# + radiologicals. From pdhdbsmsimulation 4a4aa61 (example/prod_beamneutrino_cosmic_protodunehd.fcl with
+# pdhdbsmsimulation/genie_protodunehd.fcl inlined, since that product is not in dunesw).
+# The jobscript runs it through a generated wrapper that sets source.firstRun/firstSubRun and the seeds per job.
+#include "services_refactored_pdune.fcl"
+#include "singles_dune.fcl"
+#include "corsika_protodune.fcl"
+#include "genie_dune.fcl"
+#include "dune_radiological_model_decay0.fcl"
+
+BEGIN_PROLOG
+
+protodunehd_genie: @local::dunefd_genie
+protodunehd_genie.FluxType: "simple_flux"
+protodunehd_genie.FluxSearchPaths: "/pnfs/dune/persistent/users/chasnip/ProtoDUNEBSM/NuFluxGSimpleFiles"
+protodunehd_genie.FluxFiles: ["gsimple_sps_pdhd_allflav_allhad_wnp04_total.root"]
+protodunehd_genie.FluxCopyMethod: "IFDH"
+protodunehd_genie.TopVolume: "volCryostat"
+protodunehd_genie.EventsPerSpill: 1
+protodunehd_genie.POTPerSpill: 0
+protodunehd_genie.GenFlavors: [14, 12, -14, -12] #pdg codes of flux generator neutrino flavors
+protodunehd_genie.FluxUpstreamZ: -500  # start neutrinos at z=-1000 independent of flux window positioning
+
+END_PROLOG
+
+process_name: GenieGen
+
+services:
+{
+  TFileService: { fileName: "prod_beamneutrino_cosmics_protodunehd_hist.root" }
+  TimeTracker:       @local::dune_time_tracker
+  MemoryTracker:     @local::dune_memory_tracker
+  RandomNumberGenerator: {} #ART native random number generator
+  FileCatalogMetadata:  @local::art_file_catalog_mc
+  @table::protodunehd_refactored_simulation_services
+  IFDH: {}
+}
+
+source:
+{
+  module_type: EmptyEvent
+  timestampPlugin: { plugin_type: "GeneratedEventTimestamp" }
+  maxEvents:   10
+  firstRun:    1           # Run number to use for this file
+  firstEvent:  1           # number of first event in the file
+}
+
+physics:
+{
+  producers:
+  {
+    generator:        @local::protodunehd_genie
+    cosmicgenerator:  @local::protodune_corsika_cmc
+    ar39:             @local::dune10kt_39Ar_in_LAr
+    kr85:             @local::dune10kt_85Kr_in_LAr
+    ar42:             @local::dune10kt_42Ar_in_LAr
+    k42fromar42:      @local::dune10kt_42Kfrom42Ar_in_LAr
+  }
+
+  simulate: [ generator, cosmicgenerator, ar39, ar42, kr85, k42fromar42 ]
+  stream1:  [ out1 ]
+  trigger_paths: [simulate]
+  end_paths:     [stream1]
+}
+
+outputs:
+{
+  out1:
+  {
+    module_type: RootOutput
+    fileName:  "prod_beamneutrino_cosmics_protodunehd.root"
+    dataTier: "generated"
+    compressionLevel: 1
+  }
+}

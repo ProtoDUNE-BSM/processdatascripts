@@ -13,7 +13,7 @@ justin get-token
 Use tarball.sh to upload tarball of scripts to cvmfs (sets $util_tar).
 No localprod tarball is needed: every module of the chain is in dunesw v10_21_01d00.
 
-Wobbling configurations with an MC yaml: w133
+Wobbling configurations with an MC yaml: w133, wnp04
 
 EOF
 

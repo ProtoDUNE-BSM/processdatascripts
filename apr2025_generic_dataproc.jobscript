@@ -132,10 +132,25 @@ if [ -z "$MCJob" ]; then
   echo $run_subrun
   run=`echo $run_subrun | cut -f1 -d' '`
   subrun=`echo $run_subrun | cut -f2 -d' '`
+  # core.runs_subruns of the raw file is already run*100000+subrun
+  md_subrun=${subrun}
 else
-  run=`echo $jobid | cut -f1 -d'_'`  ##TODO -- check order here
-  subrun=`echo $jobid | cut -f2 -d'_'`
+  # run = justIN workflow ID, subrun = index n of the monte-carlo-<wf>-<n> file: unique across the sample
+  # (batch cluster IDs of different schedds are not) and the same on a retry of the file
+  mc_wf=`echo $did | sed -n 's/.*monte-carlo-\([0-9][0-9]*\)-\([0-9][0-9]*\)$/\1/p'`
+  mc_idx=`echo $did | sed -n 's/.*monte-carlo-\([0-9][0-9]*\)-\([0-9][0-9]*\)$/\2/p'`
+  if [ -n "$mc_wf" ] && [ $((10#$mc_wf)) -gt 0 ] && [ $((10#$mc_idx)) -gt 0 ]; then
+    run=$((10#$mc_wf))
+    subrun=$((10#$mc_idx))
+  else
+    echo "No monte-carlo-<wf>-<n> DID (${did}): run/subrun from the batch job ID, seeds from the clock"
+    mc_idx=""
+    run=`echo $jobid | cut -f1 -d'_'`
+    subrun=`echo $jobid | cut -f2 -d'_'`
+  fi
+  md_subrun=$((run * 100000 + subrun))
 fi
+echo "run ${run} subrun ${subrun} (core.runs_subruns ${md_subrun})"
 
 if [ -n "$MCJob" ]; then
   # Generator jobs need an explicit event count: -1 would fall back to the fcl's maxEvents
@@ -148,6 +163,17 @@ if [ -n "$MCJob" ]; then
   if [ -n "$MC_GEN_FCL" ]; then
     printf '#include "%s"\nsource.firstRun: %s\nsource.firstSubRun: %s\n' \
       "${MC_GEN_FCL}" "${run}" "${subrun}" > mc_gen_job.fcl
+    # Unique gen seeds: with linearMapping, engine k of job nJob gets the seed 20*nJob+k (gen has 7 engines).
+    # nJob is unique for workflow IDs less than 4000 apart, and every seed stays below HepJamesRandom's 900000000.
+    # The later stages keep clock seeds: their inputs already differ.
+    if [ -n "$mc_idx" ]; then
+      if [ "$subrun" -ge 10000 ]; then
+        echo "MC file index ${subrun} >= 10000: gen seeds would not be unique"
+        exit 1
+      fi
+      printf 'services.NuRandomService.policy: "linearMapping"\nservices.NuRandomService.nJob: %s\nservices.NuRandomService.maxUniqueEngines: 20\nservices.NuRandomService.checkRange: true\n' \
+        "$(( (run % 4000) * 10000 + subrun ))" >> mc_gen_job.fcl
+    fi
     export FHICL_FILE_PATH=${PWD}:${FHICL_FILE_PATH}
     echo "mc_gen_job.fcl:"
     cat mc_gen_job.fcl
@@ -193,7 +219,7 @@ python -m beam_job_utils run_job \
       --json ${UTIL_TAR}/${JSONFILE:-pdhd_wnp04_base_meta.json} \
       --overrides ${overrides} \
       --run $run \
-      --subrun $subrun \
+      --subrun $md_subrun \
       --yaml ${UTIL_TAR}/${YAMLFILE:-pdhd_bsmtrigger_run29424_data.yaml} \
       --nevents $nevents \
       --event $NSKIP \

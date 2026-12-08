@@ -1,0 +1,33 @@
+time_last: True
+pass_name_through_stages: True
+art_out_base: pdhd_bsm_mc_nu_wnp04
+timestamp_outname: True
+justin_stage_outname: True
+justin_jobid_outname: True
+
+# Beam-neutrino MC, wnp04 flux. Run with MCJob=1 and MC_GEN_FCL=pdhd_bsm_mc_gen_wnp04.fcl: the jobscript writes
+# mc_gen_job.fcl (that file + a per-job source.firstRun/firstSubRun) into the job directory.
+# Only the reco output gets metadata; the intermediate art files stay in the job directory.
+job_stages:
+  gen:
+    fcl: mc_gen_job.fcl
+    art_out: True
+    input_from: null
+  g4:
+    fcl: pdhd_bsm_mc_g4.fcl
+    art_out: True
+    input_from: gen
+  detsim:
+    fcl: pdhd_bsm_mc_detsim.fcl
+    art_out: True
+    input_from: g4
+  trig:
+    fcl: pdhd_bsm_mc_trig.fcl
+    art_out: True
+    input_from: detsim
+  reco:
+    fcl: pdhd_bsm_mc_reco.fcl
+    art_out: True
+    tfile_out: False
+    input_from: trig
+    make_art_metadata: True
