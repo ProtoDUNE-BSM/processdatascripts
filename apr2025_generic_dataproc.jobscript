@@ -180,8 +180,13 @@ fi
 
 echo "input flag: $inputflag"
 
+# Fail fast instead of hanging on a stuck remote read of the input: xrootd gives up on a request
+# with no answer for 300 s, so lar fails and justIN retries the file in another job
+export XRD_REQUESTTIMEOUT=300
+export XRD_STREAMTIMEOUT=300
+
 # I may need this for reading data?
-export LD_PRELOAD=${XROOTD_LIB}/libXrdPosixPreload.so 
+export LD_PRELOAD=${XROOTD_LIB}/libXrdPosixPreload.so
 
 # TODO -- metadata file configurable
 python -m beam_job_utils run_job \
